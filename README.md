@@ -1,68 +1,111 @@
-## Overview
-Intelligent Customer Reconciliation and Claims Resolution for Organised Trade & D2C Channels.
+# ReconFlow — Customer Reconciliation & Claims Platform
+
+Automated invoice-to-payment reconciliation, mismatch resolution, and claims
+management. Ingests SAP invoices and customer payment statements, matches
+them with a configurable rules engine, classifies discrepancies, and routes
+what can't be auto-resolved into a claims workflow with a full audit trail.
 
 ## Features
-- Automated data ingestion from SAP and customer statements
-- Rule-based matching engine with 3 matching strategies
-- Mismatch classification and auto-resolution
-- REST API with Swagger documentation
-- Web dashboard for real-time visibility
 
-## Tech Stack
-- Python 3.x
-- FastAPI (REST API)
-- SQLAlchemy (ORM)
-- SQLite (Development) / PostgreSQL (Production)
-- HTML/CSS/JS Dashboard
+- **Auth**: session login (bcrypt + httpOnly JWT cookie), every API route gated
+- **Matching engine**: exact-reference, amount+date-tolerance, and fuzzy-reference
+  matching strategies, with severity classification and auto-resolution
+- **Configurable rules**: matching thresholds live in a `settings` table, editable
+  from the UI — not hardcoded constants
+- **Background jobs**: reconciliation runs, CSV imports, and demo-dataset
+  generation run async with live progress, not blocking HTTP requests
+- **Claims workflow**: explicit state machine (`submitted → under_review →
+  approved/rejected/adjustment_created → paid`), enforced server-side
+- **Drill-downs**: invoice, mismatch, claim, and customer 360 pages with
+  comment threads and claim evidence attachments
+- **CSV import** with dry-run validation preview, plus a synthetic dataset
+  generator for realistic-scale demo data (thousands of invoices)
+- **Dashboards**: KPIs, reconciliation trend, severity breakdown, aging buckets
+- **Global search**, aging notifications, CSV export, full audit log
+- **API docs** at `/api/docs` (OpenAPI/Swagger)
 
-## Setup Instructions
+## Tech stack
 
-### 1. Install dependencies
-\`\`\`bash
-pip install -r requirements.txt
-\`\`\`
+| Layer | Choice |
+|---|---|
+| Frontend | React 19, Vite, React Router, React Query, Recharts |
+| Backend | Node/Express (ESM), raw `pg` (no ORM — see `docs/ARCHITECTURE.md`) |
+| Database | PostgreSQL, plain-SQL migrations (no ORM migration DSL) |
+| Auth | bcrypt + JWT in an httpOnly cookie |
+| Docs | OpenAPI via swagger-jsdoc |
+| Tests | Jest + Supertest |
+| Deploy | Docker Compose (db + server + client) |
 
-### 2. Initialize database
-\`\`\`bash
-python setup_db.py
-\`\`\`
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design and, just as
+important, what was deliberately left out and why. See
+[`docs/SECURITY.md`](docs/SECURITY.md) for the specific measures taken.
 
-### 3. Ingest sample data
-\`\`\`bash
-python ingest_data.py
-\`\`\`
+## Project structure
 
-### 4. Run reconciliation
-\`\`\`bash
-python run_reconciliation.py
-\`\`\`
+```
+server/       Express API — layered by module (see docs/ARCHITECTURE.md)
+client/       React frontend (Vite)
+sample_data/  Tiny bundled CSV sample (4 invoices, 5 statements) for a quick demo
+docs/         Architecture & security notes
+```
 
-### 5. Start API server
-\`\`\`bash
-python run_api.py
-\`\`\`
+## Running it
 
-### 6. Open dashboard
-Visit: http://localhost:8000/
+### Option A — Docker Compose (recommended)
 
-## API Endpoints
-- GET /api/dashboard/summary - KPI dashboard data
-- GET /api/dashboard/mismatches - List all mismatches
-- GET /api/dashboard/claims - List all claims
-- POST /api/resolve/{invoice_number} - Resolve a mismatch
-- PUT /api/claims/{claim_number} - Update claim status
+```bash
+cp .env.example .env    # edit if you want non-default credentials/ports
+docker compose up --build
+```
 
-## Sample Data Included
-- 4 invoices from SAP
-- 5 customer statement transactions
-- 2 mismatches (₹500 and ₹2000 differences)
-- 2 auto-generated claims
+- Frontend: http://localhost:8080
+- API: http://localhost:5001 (see `.env` for the actual port)
 
-## Business Impact
-- Reduction in reconciliation cycle from months to days
-- Automated mismatch detection and classification
-- Real-time visibility into blocked working capital
-- Improved customer trust and transparency
+### Option B — local dev (two terminals)
 
-## Author
-Aman Paliwal
+Requires a running Postgres reachable at the URL in `server/.env`.
+
+```bash
+# terminal 1
+cd server
+npm install
+cp .env.example .env     # edit DATABASE_URL etc.
+npm run migrate
+npm start                 # http://localhost:5000
+
+# terminal 2
+cd client
+npm install
+npm run dev                # http://localhost:5173
+```
+
+Log in with the admin credentials from `server/.env` (defaults:
+`admin@reconciliation.local` / `ChangeMe123!` — change these before showing
+this to anyone).
+
+### Loading data
+
+From the **Data & Jobs** page in the app:
+- **Load bundled sample data** — the original tiny 4-invoice demo set
+- **Generate demo dataset** — thousands of realistic synthetic invoices/statements
+- **Run reconciliation** — runs the matching engine as a background job
+
+Or via CLI: `npm run seed:sample` / `npm run seed:large -- --invoices=2000` from `server/`.
+
+## Tests
+
+```bash
+cd server && npm test
+```
+
+## API docs
+
+With the server running: http://localhost:5000/api/docs
+
+## Sample data included
+
+The bundled `sample_data/` CSVs (4 invoices, 5 statements) reproduce the
+original demo scenario: 2 mismatches (₹500 and ₹2000 differences), 2
+auto-generated claims. Use **Generate demo dataset** in the UI for a
+realistic-scale dataset instead.
+"# recon" 
