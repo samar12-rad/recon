@@ -1,9 +1,5 @@
-__pycache__/
-*.pyc
-database/dev.db
-*.db
+node_modules/
+dist/
 .env
 *.log
 .DS_Store
-.venv/
-venv/

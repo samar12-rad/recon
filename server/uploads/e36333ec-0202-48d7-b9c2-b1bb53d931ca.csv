@@ -1,0 +1,3 @@
+invoice_number,customer_code,customer_name,invoice_date,amount,quantity,product_code,pod_status
+INV-TEST-100,CUST099,Test Co,2026-02-01,10000,50,TESTPROD,available
+INV-BAD,CUST099,,notadate,abc,,,
